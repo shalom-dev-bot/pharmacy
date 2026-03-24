@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block page_title %}Catégories{% endblock %}
+
+{% block content %}
+<div class="flex justify-between items-center mb-5">
+  <p class="text-gray-500 text-sm">{{ categories.count }} catégorie(s)</p>
+  <a href="{% url 'category_create' %}" class="btn-primary">+ Nouvelle catégorie</a>
+</div>
+<div class="card p-0 overflow-hidden">
+  <table class="w-full">
+    <thead><tr class="bg-gray-50 border-b border-gray-100">
+      <th class="text-left px-5 py-3.5 text-xs font-bold text-gray-500 uppercase">Nom</th>
+      <th class="text-left px-5 py-3.5 text-xs font-bold text-gray-500 uppercase">Description</th>
+    </tr></thead>
+    <tbody class="divide-y divide-gray-50">
+      {% for cat in categories %}
+      <tr class="table-row">
+        <td class="px-5 py-3 text-sm font-semibold text-gray-800">{{ cat.name }}</td>
+        <td class="px-5 py-3 text-sm text-gray-500">{{ cat.description|default:"—" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="2" class="text-center py-10 text-gray-400">Aucune catégorie. <a href="{% url 'category_create' %}" class="text-emerald-700 underline">En créer une</a></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

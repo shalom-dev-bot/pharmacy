@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block title %}Reçu #{{ sale.pk }} – PharmaManage{% endblock %}
+{% block page_title %}Reçu de vente #{{ sale.pk }}{% endblock %}
+{% block page_subtitle %}{{ sale.date|date:"d/m/Y à H:i" }} — {{ sale.user.get_full_name|default:sale.user.username }}{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl">
+  <div class="card mb-5">
+    <div class="flex items-center justify-between mb-6">
+      <div>
+        <p class="text-xs text-gray-400 font-medium">Caissier</p>
+        <p class="font-bold text-gray-800">{{ sale.user.get_full_name|default:sale.user.username }}</p>
+      </div>
+      <div class="text-right">
+        <p class="text-xs text-gray-400 font-medium">Date</p>
+        <p class="font-bold text-gray-800">{{ sale.date|date:"d/m/Y H:i" }}</p>
+      </div>
+    </div>
+
+    <table class="w-full mb-6">
+      <thead><tr class="bg-emerald-700 text-white rounded-xl">
+        <th class="text-left px-4 py-3 text-xs font-bold uppercase rounded-l-xl">Produit</th>
+        <th class="text-center px-4 py-3 text-xs font-bold uppercase">Qté</th>
+        <th class="text-right px-4 py-3 text-xs font-bold uppercase">Prix unit.</th>
+        <th class="text-right px-4 py-3 text-xs font-bold uppercase rounded-r-xl">Sous-total</th>
+      </tr></thead>
+      <tbody class="divide-y divide-gray-50">
+        {% for line in lines %}
+        <tr class="table-row">
+          <td class="px-4 py-3 text-sm font-medium text-gray-800">{{ line.product.name }}</td>
+          <td class="px-4 py-3 text-center text-sm text-gray-600">{{ line.quantity }}</td>
+          <td class="px-4 py-3 text-right text-sm text-gray-600">{{ line.price|floatformat:0 }} FCFA</td>
+          <td class="px-4 py-3 text-right text-sm font-bold text-gray-800">{{ line.subtotal|floatformat:0 }} FCFA</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr class="bg-emerald-50 border-t-2 border-emerald-200">
+          <td colspan="3" class="px-4 py-3 font-bold text-gray-700 text-right">TOTAL</td>
+          <td class="px-4 py-3 text-right text-2xl font-extrabold text-emerald-700">{{ sale.total_amount|floatformat:0 }} FCFA</td>
+        </tr>
+      </tfoot>
+    </table>
+
+    <div class="flex gap-3">
+      <a href="{% url 'sale_receipt_pdf' sale.pk %}" class="btn-primary">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        Télécharger PDF
+      </a>
+      <a href="{% url 'sale_pos' %}" class="btn-secondary">Nouvelle vente</a>
+      <a href="{% url 'sale_list' %}" class="btn-secondary">Historique</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

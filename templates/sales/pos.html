@@ -1,0 +1,194 @@
+{% extends 'base.html' %}
+{% block title %}Point de Vente – PharmaManage{% endblock %}
+{% block page_title %}Point de Vente{% endblock %}
+{% block page_subtitle %}Recherchez un produit et ajoutez-le au panier{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+  <!-- Product search -->
+  <div class="xl:col-span-2 space-y-5">
+    <div class="card">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="flex-1 relative">
+          <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          <input type="text" id="searchInput" placeholder="Rechercher par nom ou code-barre..."
+            class="w-full pl-9 pr-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" autofocus>
+        </div>
+      </div>
+      <div id="productGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-[450px] overflow-y-auto pr-1">
+        {% for product in products %}
+        {% with qty=product.total_quantity %}
+        <div class="product-card border rounded-xl p-3 cursor-pointer transition-all hover:border-emerald-400 hover:shadow-md {% if qty == 0 %}opacity-50 pointer-events-none{% endif %} {% if product.has_expired_lots %}border-red-200 bg-red-50{% else %}border-gray-100 bg-white{% endif %}"
+          data-id="{{ product.pk }}"
+          data-name="{{ product.name }}"
+          data-price="{{ product.price }}"
+          data-stock="{{ qty }}"
+          data-expired="{% if product.has_expired_lots %}true{% else %}false{% endif %}"
+          data-near-expiry="{% if product.has_near_expiry_lots %}true{% else %}false{% endif %}"
+          onclick="addToCart(this)">
+          <p class="text-sm font-bold text-gray-800 leading-tight mb-1">{{ product.name }}</p>
+          <p class="text-xs text-gray-500">{{ product.category|default:"—" }}</p>
+          <div class="flex items-center justify-between mt-2">
+            <span class="text-emerald-700 font-bold text-sm">{{ product.price|floatformat:0 }} F</span>
+            <span class="text-xs {% if qty == 0 %}text-red-600 font-bold{% elif qty <= 5 %}text-orange-600{% else %}text-gray-500{% endif %}">
+              {% if qty == 0 %}Rupture{% else %}Stock: {{ qty }}{% endif %}
+            </span>
+          </div>
+          {% if product.has_expired_lots %}
+          <span class="text-xs text-red-500 font-medium block mt-1">⚠ Lot périmé</span>
+          {% elif product.has_near_expiry_lots %}
+          <span class="text-xs text-orange-500 font-medium block mt-1">⏱ Expire bientôt</span>
+          {% endif %}
+        </div>
+        {% endwith %}
+        {% empty %}
+        <div class="col-span-3 text-center py-8 text-gray-400">
+          <p>Aucun produit disponible</p>
+          <a href="{% url 'product_create' %}" class="text-emerald-700 text-sm underline mt-1 inline-block">Ajouter un produit</a>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Sale history shortcut -->
+    <div class="flex justify-end">
+      <a href="{% url 'sale_list' %}" class="btn-secondary text-xs">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+        Historique des ventes
+      </a>
+    </div>
+  </div>
+
+  <!-- Cart -->
+  <div class="card flex flex-col h-fit sticky top-24">
+    <div class="flex items-center justify-between mb-5">
+      <h3 class="font-bold text-gray-800 text-base">Panier</h3>
+      <button onclick="clearCart()" class="text-xs text-red-400 hover:text-red-600 transition-colors">Vider</button>
+    </div>
+
+    <div id="cartItems" class="flex-1 space-y-2 min-h-[150px] max-h-[350px] overflow-y-auto">
+      <p id="emptyCart" class="text-center text-gray-400 text-sm py-8">Panier vide — cliquez sur un produit</p>
+    </div>
+
+    <div class="border-t border-gray-100 pt-4 mt-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <span class="text-gray-600 font-medium text-sm">Sous-total</span>
+        <span id="cartTotal" class="text-xl font-extrabold text-emerald-700">0 FCFA</span>
+      </div>
+      <form method="post" action="{% url 'validate_sale' %}" id="saleForm">
+        {% csrf_token %}
+        <input type="hidden" name="cart" id="cartData">
+        <button type="submit" id="checkoutBtn" disabled
+          class="w-full bg-emerald-700 hover:bg-emerald-800 disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed text-white py-3 rounded-xl font-bold text-sm transition-all duration-200 flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+          Valider la vente
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let cart = {};
+
+function addToCart(el) {
+  const id = el.dataset.id;
+  const name = el.dataset.name;
+  const price = parseFloat(el.dataset.price);
+  const stock = parseInt(el.dataset.stock);
+  const nearExpiry = el.dataset.nearExpiry === 'true';
+
+  if (nearExpiry) {
+    if (!confirm(`⚠️ Attention : "${name}" expire bientôt. Continuer ?`)) return;
+  }
+
+  if (cart[id]) {
+    if (cart[id].qty >= stock) {
+      alert(`Stock insuffisant pour ${name} (max: ${stock})`);
+      return;
+    }
+    cart[id].qty++;
+  } else {
+    cart[id] = { id, name, price, stock, qty: 1 };
+  }
+  renderCart();
+}
+
+function removeFromCart(id) {
+  delete cart[id];
+  renderCart();
+}
+
+function changeQty(id, delta) {
+  if (!cart[id]) return;
+  cart[id].qty += delta;
+  if (cart[id].qty <= 0) { delete cart[id]; }
+  else if (cart[id].qty > cart[id].stock) { cart[id].qty = cart[id].stock; }
+  renderCart();
+}
+
+function clearCart() {
+  cart = {};
+  renderCart();
+}
+
+function renderCart() {
+  const container = document.getElementById('cartItems');
+  const emptyMsg = document.getElementById('emptyCart');
+  const totalEl = document.getElementById('cartTotal');
+  const btn = document.getElementById('checkoutBtn');
+  const cartDataInput = document.getElementById('cartData');
+
+  const keys = Object.keys(cart);
+  if (keys.length === 0) {
+    container.innerHTML = '<p id="emptyCart" class="text-center text-gray-400 text-sm py-8">Panier vide — cliquez sur un produit</p>';
+    totalEl.textContent = '0 FCFA';
+    btn.disabled = true;
+    cartDataInput.value = '[]';
+    return;
+  }
+
+  let html = '';
+  let total = 0;
+  const cartArray = [];
+
+  keys.forEach(id => {
+    const item = cart[id];
+    const subtotal = item.price * item.qty;
+    total += subtotal;
+    cartArray.push({ product_id: item.id, quantity: item.qty, price: item.price });
+    html += `
+      <div class="flex items-center gap-2 p-2.5 bg-gray-50 rounded-xl">
+        <div class="flex-1 min-w-0">
+          <p class="text-xs font-semibold text-gray-800 truncate">${item.name}</p>
+          <p class="text-xs text-gray-400">${item.price.toLocaleString()} × ${item.qty} = <strong>${subtotal.toLocaleString()} F</strong></p>
+        </div>
+        <div class="flex items-center gap-1 flex-shrink-0">
+          <button onclick="changeQty('${id}', -1)" class="w-6 h-6 bg-gray-200 hover:bg-gray-300 rounded-full text-xs font-bold flex items-center justify-center transition-colors">−</button>
+          <span class="w-6 text-center text-xs font-bold">${item.qty}</span>
+          <button onclick="changeQty('${id}', 1)" class="w-6 h-6 bg-emerald-100 hover:bg-emerald-200 rounded-full text-xs font-bold flex items-center justify-center transition-colors text-emerald-700">+</button>
+          <button onclick="removeFromCart('${id}')" class="w-6 h-6 text-red-400 hover:text-red-600 transition-colors ml-1 flex items-center justify-center">
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </div>`;
+  });
+
+  container.innerHTML = html;
+  totalEl.textContent = total.toLocaleString('fr-FR') + ' FCFA';
+  btn.disabled = false;
+  cartDataInput.value = JSON.stringify(cartArray);
+}
+
+// Search filter
+document.getElementById('searchInput').addEventListener('input', function() {
+  const q = this.value.toLowerCase();
+  document.querySelectorAll('.product-card').forEach(card => {
+    const name = card.dataset.name.toLowerCase();
+    card.style.display = name.includes(q) ? '' : 'none';
+  });
+});
+</script>
+{% endblock %}

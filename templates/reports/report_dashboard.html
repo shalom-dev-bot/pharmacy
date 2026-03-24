@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block page_title %}Rapports{% endblock %}
+{% block page_subtitle %}Génération et téléchargement des rapports{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+  <a href="{% url 'report_sales' %}" class="card hover:shadow-md transition-shadow group">
+    <div class="w-12 h-12 bg-emerald-100 rounded-2xl flex items-center justify-center mb-4 group-hover:bg-emerald-700 transition-colors">
+      <svg class="w-6 h-6 text-emerald-700 group-hover:text-white transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+    </div>
+    <h3 class="font-bold text-gray-800 mb-1">Rapport Ventes</h3>
+    <p class="text-gray-500 text-sm">Historique des ventes par période, montants, caissiers</p>
+  </a>
+  <a href="{% url 'report_stock' %}" class="card hover:shadow-md transition-shadow group">
+    <div class="w-12 h-12 bg-blue-100 rounded-2xl flex items-center justify-center mb-4 group-hover:bg-blue-600 transition-colors">
+      <svg class="w-6 h-6 text-blue-700 group-hover:text-white transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10"/></svg>
+    </div>
+    <h3 class="font-bold text-gray-800 mb-1">Rapport Stock</h3>
+    <p class="text-gray-500 text-sm">État du stock, lots, dates d'expiration, alertes</p>
+  </a>
+  <a href="{% url 'report_orders' %}" class="card hover:shadow-md transition-shadow group">
+    <div class="w-12 h-12 bg-purple-100 rounded-2xl flex items-center justify-center mb-4 group-hover:bg-purple-600 transition-colors">
+      <svg class="w-6 h-6 text-purple-700 group-hover:text-white transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+    </div>
+    <h3 class="font-bold text-gray-800 mb-1">Rapport Commandes</h3>
+    <p class="text-gray-500 text-sm">Commandes fournisseurs, statuts, montants</p>
+  </a>
+</div>
+{% endblock %}

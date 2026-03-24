@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block page_title %}Fournisseurs{% endblock %}
+
+{% block content %}
+<div class="flex justify-between items-center mb-5">
+  <p class="text-gray-500 text-sm">{{ suppliers.count }} fournisseur(s)</p>
+  <a href="{% url 'supplier_create' %}" class="btn-primary">+ Nouveau fournisseur</a>
+</div>
+<div class="card p-0 overflow-hidden">
+  <table class="w-full">
+    <thead><tr class="bg-gray-50 border-b border-gray-100">
+      <th class="text-left px-5 py-3.5 text-xs font-bold text-gray-500 uppercase">Nom</th>
+      <th class="text-left px-5 py-3.5 text-xs font-bold text-gray-500 uppercase">Contact</th>
+      <th class="text-left px-5 py-3.5 text-xs font-bold text-gray-500 uppercase">Email</th>
+      <th class="text-left px-5 py-3.5 text-xs font-bold text-gray-500 uppercase">Téléphone</th>
+      <th class="text-right px-5 py-3.5 text-xs font-bold text-gray-500 uppercase">Actions</th>
+    </tr></thead>
+    <tbody class="divide-y divide-gray-50">
+      {% for supplier in suppliers %}
+      <tr class="table-row">
+        <td class="px-5 py-3 text-sm font-semibold text-gray-800">{{ supplier.name }}</td>
+        <td class="px-5 py-3 text-sm text-gray-600">{{ supplier.contact|default:"—" }}</td>
+        <td class="px-5 py-3 text-sm text-gray-600">
+          {% if supplier.email %}<a href="mailto:{{ supplier.email }}" class="text-emerald-700 hover:underline">{{ supplier.email }}</a>{% else %}—{% endif %}
+        </td>
+        <td class="px-5 py-3 text-sm text-gray-600">{{ supplier.phone|default:"—" }}</td>
+        <td class="px-5 py-3 text-right">
+          <a href="{% url 'supplier_update' supplier.pk %}" class="btn-secondary text-xs py-1.5">Modifier</a>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="text-center py-10 text-gray-400">Aucun fournisseur. <a href="{% url 'supplier_create' %}" class="text-emerald-700 underline">En ajouter un</a></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

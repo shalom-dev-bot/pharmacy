@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block page_title %}Utilisateurs{% endblock %}
+
+{% block content %}
+<div class="flex justify-between items-center mb-5">
+  <p class="text-gray-500 text-sm">{{ users.count }} utilisateur(s)</p>
+  <a href="{% url 'user_create' %}" class="btn-primary">+ Nouvel utilisateur</a>
+</div>
+<div class="card p-0 overflow-hidden">
+  <table class="w-full">
+    <thead><tr class="bg-gray-50 border-b border-gray-100">
+      <th class="text-left px-5 py-3.5 text-xs font-bold text-gray-500 uppercase">Nom</th>
+      <th class="text-left px-5 py-3.5 text-xs font-bold text-gray-500 uppercase">Email</th>
+      <th class="text-center px-5 py-3.5 text-xs font-bold text-gray-500 uppercase">Rôle</th>
+      <th class="text-center px-5 py-3.5 text-xs font-bold text-gray-500 uppercase">Statut</th>
+      <th class="text-right px-5 py-3.5 text-xs font-bold text-gray-500 uppercase">Actions</th>
+    </tr></thead>
+    <tbody class="divide-y divide-gray-50">
+      {% for u in users %}
+      <tr class="table-row">
+        <td class="px-5 py-3.5">
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 bg-emerald-100 rounded-full flex items-center justify-center text-emerald-700 text-sm font-bold">{{ u.username|first|upper }}</div>
+            <div>
+              <p class="text-sm font-semibold text-gray-800">{{ u.get_full_name|default:u.username }}</p>
+              <p class="text-xs text-gray-400">@{{ u.username }}</p>
+            </div>
+          </div>
+        </td>
+        <td class="px-5 py-3.5 text-sm text-gray-600">{{ u.email|default:"—" }}</td>
+        <td class="px-5 py-3.5 text-center"><span class="badge {{ u.get_role_display_color }}">{{ u.get_role_display }}</span></td>
+        <td class="px-5 py-3.5 text-center">
+          {% if u.is_active %}<span class="badge bg-emerald-100 text-emerald-700">Actif</span>{% else %}<span class="badge bg-gray-100 text-gray-500">Inactif</span>{% endif %}
+        </td>
+        <td class="px-5 py-3.5 text-right">
+          <a href="{% url 'user_update' u.pk %}" class="btn-secondary text-xs py-1.5">Modifier</a>
+          {% if u != request.user %}
+          <a href="{% url 'user_delete' u.pk %}" class="btn-danger text-xs py-1.5 ml-1">Supprimer</a>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="text-center py-10 text-gray-400">Aucun utilisateur</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

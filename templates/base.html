@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}PharmaManage{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: { DEFAULT: '#065f46', light: '#10b981', pale: '#d1fae5', dark: '#064e3b' }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    * { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .sidebar-link { @apply flex items-center gap-3 px-4 py-2.5 rounded-xl text-emerald-100 hover:bg-emerald-700 hover:text-white transition-all duration-200 text-sm font-medium; }
+    .sidebar-link.active { @apply bg-white text-emerald-800 font-semibold shadow-sm; }
+    .card { @apply bg-white rounded-2xl shadow-sm border border-gray-100 p-6; }
+    .btn-primary { @apply bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200 inline-flex items-center gap-2; }
+    .btn-secondary { @apply bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200 inline-flex items-center gap-2; }
+    .btn-danger { @apply bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200 inline-flex items-center gap-2; }
+    .badge { @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold; }
+    .table-row { @apply hover:bg-emerald-50/50 transition-colors duration-150; }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #10b981; border-radius: 3px; }
+  </style>
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+{% if user.is_authenticated %}
+<!-- Sidebar -->
+<div class="fixed inset-y-0 left-0 w-64 bg-gradient-to-b from-emerald-800 to-emerald-900 shadow-2xl z-40 flex flex-col">
+  <!-- Logo -->
+  <div class="px-6 py-5 border-b border-emerald-700">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 bg-white rounded-xl flex items-center justify-center shadow-sm">
+        <svg class="w-5 h-5 text-emerald-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+        </svg>
+      </div>
+      <div>
+        <span class="text-white font-bold text-lg leading-none">Pharma</span><span class="text-emerald-300 font-bold text-lg">Manage</span>
+        <p class="text-emerald-400 text-xs mt-0.5">Gestion Pharmacie</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Nav -->
+  <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+
+    {% if user.role == 'admin' or user.role == 'stock_manager' %}
+    <a href="{% url 'dashboard' %}" class="sidebar-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+      <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Dashboard
+    </a>
+    {% endif %}
+
+    {% if user.role in 'admin,stock_manager' or user.role == 'stock_manager' %}
+    <a href="{% url 'product_list' %}" class="sidebar-link {% if 'product' in request.path and 'supplier' not in request.path and 'category' not in request.path %}active{% endif %}">
+      <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10"/></svg>
+      Stock
+    </a>
+    <a href="{% url 'order_list' %}" class="sidebar-link {% if 'orders' in request.path %}active{% endif %}">
+      <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+      Commandes
+    </a>
+    {% endif %}
+
+    {% if user.role == 'admin' or user.role == 'cashier' %}
+    <a href="{% url 'sale_pos' %}" class="sidebar-link {% if 'sales' in request.path and 'history' not in request.path %}active{% endif %}">
+      <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+      Ventes
+    </a>
+    {% endif %}
+
+    {% if user.role == 'admin' or user.role == 'stock_manager' %}
+    <a href="{% url 'report_dashboard' %}" class="sidebar-link {% if 'reports' in request.path %}active{% endif %}">
+      <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+      Rapports
+    </a>
+    {% endif %}
+
+    <a href="{% url 'alert_list' %}" class="sidebar-link {% if 'alerts' in request.path %}active{% endif %}">
+      <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+      Alertes
+      {% if global_alert_count > 0 %}
+      <span class="ml-auto bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-bold">{{ global_alert_count }}</span>
+      {% endif %}
+    </a>
+
+    {% if user.role == 'admin' %}
+    <a href="{% url 'statistics' %}" class="sidebar-link {% if request.resolver_match.url_name == 'statistics' %}active{% endif %}">
+      <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/></svg>
+      Statistiques
+    </a>
+    {% endif %}
+
+    <div class="pt-2 pb-1 px-3">
+      <p class="text-emerald-500 text-xs uppercase tracking-wider font-semibold">Gestion</p>
+    </div>
+
+    {% if user.role == 'admin' %}
+    <a href="{% url 'user_list' %}" class="sidebar-link {% if 'users' in request.path %}active{% endif %}">
+      <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+      Utilisateurs
+    </a>
+    <a href="{% url 'settings_view' %}" class="sidebar-link {% if request.resolver_match.url_name == 'settings_view' %}active{% endif %}">
+      <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+      Paramètres
+    </a>
+    {% endif %}
+  </nav>
+
+  <!-- User info -->
+  <div class="px-4 py-4 border-t border-emerald-700">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 bg-emerald-600 rounded-full flex items-center justify-center text-white text-sm font-bold">
+        {{ user.username|first|upper }}
+      </div>
+      <div class="flex-1 min-w-0">
+        <p class="text-white text-sm font-semibold truncate">{{ user.get_full_name|default:user.username }}</p>
+        <p class="text-emerald-400 text-xs truncate">{{ user.get_role_display }}</p>
+      </div>
+      <a href="{% url 'logout' %}" class="text-emerald-400 hover:text-white transition-colors" title="Déconnexion">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Main content -->
+<div class="ml-64 min-h-screen flex flex-col">
+  <!-- Top bar -->
+  <header class="bg-white border-b border-gray-200 px-8 py-4 flex items-center justify-between sticky top-0 z-30">
+    <div>
+      <h1 class="text-xl font-bold text-gray-800">{% block page_title %}Dashboard{% endblock %}</h1>
+      <p class="text-gray-500 text-xs mt-0.5">{% block page_subtitle %}{% endblock %}</p>
+    </div>
+    <div class="flex items-center gap-3">
+      {% if global_alert_count > 0 %}
+      <a href="{% url 'alert_list' %}" class="relative p-2 text-red-500 hover:bg-red-50 rounded-xl transition-colors">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+        <span class="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+      </a>
+      {% endif %}
+      <span class="text-sm text-gray-500">{% now "d/m/Y" %}</span>
+    </div>
+  </header>
+
+  <!-- Messages -->
+  {% if messages %}
+  <div class="px-8 pt-4">
+    {% for message in messages %}
+    <div class="mb-2 px-4 py-3 rounded-xl text-sm font-medium flex items-center gap-2
+      {% if message.tags == 'success' %}bg-emerald-50 text-emerald-800 border border-emerald-200
+      {% elif message.tags == 'error' %}bg-red-50 text-red-800 border border-red-200
+      {% elif message.tags == 'warning' %}bg-orange-50 text-orange-800 border border-orange-200
+      {% else %}bg-blue-50 text-blue-800 border border-blue-200{% endif %}">
+      {{ message }}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Page content -->
+  <main class="flex-1 px-8 py-6">
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+{% else %}
+<!-- Not authenticated: render full page -->
+{% block auth_content %}{% endblock %}
+{% endif %}
+
+{% block extra_js %}{% endblock %}
+</body>
+</html>
